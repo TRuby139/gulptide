@@ -1,0 +1,1 @@
+{ "name": "吞潮 GULPTIDE", "short_name": "吞潮", "lang": "zh-CN", "start_url": "./index.html", "display": "fullscreen", "orientation": "landscape", "background_color": "#43899d", "theme_color": "#25304f", "icons": [{ "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }] }

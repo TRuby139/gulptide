@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<title>吞潮 GULPTIDE</title>
+<meta name="description" content="剪纸风的大鱼吃小鱼。十二关，滑鼠或触屏都能玩。">
+<meta name="theme-color" content="#25304f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="吞潮">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="sea" aria-label="游戏画面"></canvas>
+<div id="safe" aria-hidden="true"></div>
+
+<main id="title" class="screen">
+  <div class="brand">
+    <h1>吞潮</h1>
+    <p class="lead">一条小矛尾鱼，一片比它大的海。</p>
+  </div>
+  <div class="side">
+    <div class="stack">
+      <button id="btn-start" class="main">下水</button>
+      <button id="btn-levels">选关</button>
+      <button id="btn-help">玩法</button>
+    </div>
+    <div class="row"><button data-toggle="music" class="plain"></button><button data-toggle="sfx" class="plain"></button></div>
+  </div>
+</main>
+
+<div id="levels" class="screen" hidden>
+  <div class="sheet wide">
+    <h2>选关</h2>
+    <div id="level-list"></div>
+    <button data-back class="back">返回</button>
+  </div>
+</div>
+
+<div id="help" class="screen" hidden>
+  <div class="sheet wide">
+    <h2>玩法</h2>
+    <dl class="for-mouse">
+      <dt>移动滑鼠</dt><dd>鱼会追着光标游，有惯性，转弯要提前。</dd>
+      <dt>左键 / Shift</dt><dd>冲刺。</dd>
+      <dt>按住右键 / 空格</dt><dd>吸气，把前方吃得下的鱼拉过来。</dd>
+      <dt>WASD / 方向键</dt><dd>不用滑鼠时移动光标。</dd>
+      <dt>Esc</dt><dd>暂停。</dd>
+      <dt>M / H</dt><dd>静音 / 显示判定框。</dd>
+    </dl>
+    <dl class="for-touch">
+      <dt>拖动屏幕</dt><dd>光标跟着手指走，鱼追着光标游。在哪里拖都行，不用按在鱼身上。</dd>
+      <dt>冲</dt><dd>冲刺。</dd>
+      <dt>按住「吸」</dt><dd>吸气，把前方吃得下的鱼拉过来。</dd>
+    </dl>
+    <p>左下角的圆盘涨满就会长大。旁边的菜单里，亮着的鱼能吃，带红点的会吃你。</p>
+    <button data-back class="back">返回</button>
+  </div>
+</div>
+
+<div id="pause" class="screen" hidden>
+  <div class="sheet">
+    <h2>暂停</h2>
+    <div class="stack">
+      <button id="btn-resume" class="main">继续</button>
+      <button id="btn-restart">重开这一关</button>
+      <button data-back>回到标题</button>
+    </div>
+    <div class="row"><button data-toggle="music" class="plain"></button><button data-toggle="sfx" class="plain"></button></div>
+  </div>
+</div>
+
+<div id="result" class="screen" hidden>
+  <div class="sheet">
+    <div class="verdict">
+      <h2 id="res-title"></h2>
+      <p id="res-stars" aria-hidden="true"></p>
+      <p id="res-note"></p>
+    </div>
+    <dl class="nums">
+      <dt>得分</dt><dd id="res-score"></dd>
+      <dt>吞下</dt><dd id="res-eaten"></dd>
+      <dt>最长连吞</dt><dd id="res-chain"></dd>
+      <dt>用时</dt><dd id="res-time"></dd>
+    </dl>
+    <div class="stack">
+      <button id="btn-next" class="main">下一关</button>
+      <button id="btn-retry">再玩一次</button>
+      <button id="btn-res-levels">选关</button>
+    </div>
+  </div>
+</div>
+
+<div class="pad">
+  <button id="pad-pause" aria-label="暂停"><i></i><i></i></button>
+  <button id="pad-inhale">吸</button>
+  <button id="pad-dash">冲</button>
+</div>
+
+<div id="turn" hidden>
+  <div class="phone" aria-hidden="true"></div>
+  <p>把手机横过来玩</p>
+  <button id="btn-upright" class="plain">就这样玩</button>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/art.js"></script>
+<script src="js/sprites.js"></script>
+<script>
+// 本机可放自己的咬合声（js/bite.js，不进仓库）；没有时用合成音效
+if (location.protocol === 'file:' || location.hostname === 'localhost') document.head.append(Object.assign(document.createElement('script'), { src: 'js/bite.js' }));
+</script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
