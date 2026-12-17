@@ -111,10 +111,7 @@
 <script src="js/sim.js"></script>
 <script src="js/art.js"></script>
 <script src="js/sprites.js"></script>
-<script>
-// 本机可放自己的咬合声（js/bite.js，不进仓库）；没有时用合成音效
-if (location.protocol === 'file:' || location.hostname === 'localhost') document.head.append(Object.assign(document.createElement('script'), { src: 'js/bite.js' }));
-</script>
+<script src="js/bite.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/game.js"></script>
 </body>
