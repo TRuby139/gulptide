@@ -13,7 +13,7 @@
     '光只照得到你身边。远处的绿灯不是出口。', '巨口的灯越近，越该掉头。', '所有麻烦都在这一关。'
   ];
 
-  const TOUCH_TIPS = ['拖动屏幕带着鱼游。只吃比你小的，大的会吃你。', '点「冲」冲刺，按住「吸」吸气。两者都消耗光标外圈的气息。'];
+  const TOUCH_TIPS = ['按住屏幕任意处推动摇杆，鱼会一直往那边游，放手就停。只吃比你小的。', '点「冲」冲刺，按住「吸」吸气。两者都消耗光标外圈的气息。'];
 
   // ---------- 存档 ----------
   const KEY = 'gulptide.v1';
@@ -105,19 +105,26 @@
 
   // ---------- 输入 ----------
   const aim = (e) => { m.x = clamp(e.clientX / cw, 0, 1); m.y = clamp(e.clientY / ch, 0, 1); };
-  // 触控：像触摸板一样拖动光标，手指不会挡住鱼；第二根手指可以同时按冲、吸
-  const finger = { id: null, x: 0, y: 0 }, GAIN = 1.7;
+  // 触控：浮动摇杆。在屏幕任意处按下就是摇杆中心，推多远决定游多快，放手就停
+  const joy = { id: null, ox: 0, oy: 0, x: 0, y: 0, R: 58, lx: 1, ly: 0 };
+  const stickVec = () => { // 返回 [x, y, 力度]，带死区
+    if (joy.id === null) return [0, 0, 0];
+    const dx = joy.x - joy.ox, dy = joy.y - joy.oy, d = Math.hypot(dx, dy), k = clamp((d / joy.R - 0.12) / 0.88, 0, 1);
+    return d > 0 ? [dx / d, dy / d, k] : [0, 0, 0];
+  };
   addEventListener('pointermove', (e) => {
     if (e.pointerType === 'mouse') return aim(e);
-    if (e.pointerId !== finger.id) return;
-    m.x = clamp(m.x + ((e.clientX - finger.x) / cw) * GAIN, 0, 1); m.y = clamp(m.y + ((e.clientY - finger.y) / ch) * GAIN, 0, 1); finger.x = e.clientX; finger.y = e.clientY;
+    if (e.pointerId !== joy.id) return;
+    joy.x = e.clientX; joy.y = e.clientY;
+    const dx = joy.x - joy.ox, dy = joy.y - joy.oy, d = Math.hypot(dx, dy);
+    if (d > joy.R * 1.6) { joy.ox = joy.x - (dx / d) * joy.R * 1.6; joy.oy = joy.y - (dy / d) * joy.R * 1.6; } // 手指拖太远时摇杆跟过去
   });
   cv.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse') { if (!touch) setTouch(true); if (finger.id === null) { finger.id = e.pointerId; finger.x = e.clientX; finger.y = e.clientY; } if (mode === 'play') audio.unlock(); return; }
+    if (e.pointerType !== 'mouse') { if (!touch) setTouch(true); if (joy.id === null) { joy.id = e.pointerId; joy.ox = joy.x = e.clientX; joy.oy = joy.y = e.clientY; } if (mode === 'play') audio.unlock(); return; }
     aim(e); if (mode !== 'play') return; audio.unlock();
     if (e.button === 0) inp.dash = true; if (e.button === 2) inp.inhale = true;
   });
-  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, (e) => { if (e.pointerId === finger.id) finger.id = null; });
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, (e) => { if (e.pointerId === joy.id) joy.id = null; });
   $('#btn-upright').onclick = () => { upright = true; turn(); };
   addEventListener('pointerup', (e) => { if (e.button === 2) inp.inhale = false; });
   addEventListener('contextmenu', (e) => { if (mode === 'play') e.preventDefault(); });
@@ -175,6 +182,14 @@
     }
   }
 
+  // 摇杆 → 目标点：目标始终放在鱼前方固定距离，鱼就会一直往前游；松手时目标就是鱼自己，靠水阻停下。
+  // 弹簧的稳态速度 = ω·距离 / (2ζ)，所以按最高速反推距离，推满正好到最高速。
+  function steer() {
+    const p = sim.player, F = GT.FEEL, i = p.tier - 1, [jx, jy, k] = stickVec(), lead = ((2 * F.zeta * F.maxSpeed[i]) / F.omega[i]) * 1.12 * k;
+    if (k > 0) { joy.lx = jx; joy.ly = jy; }
+    inp.x = p.x + jx * lead; inp.y = p.y + jy * lead;
+  }
+
   // 原地删除，避免每帧产生垃圾触发回收停顿
   const keep = (a, ok) => { let n = 0; for (let i = 0; i < a.length; i++) if (ok(a[i])) a[n++] = a[i]; a.length = n; };
 
@@ -189,7 +204,7 @@
         inp.x = m.x * sim.W; inp.y = m.y * sim.H;
       }
       // 把这一帧均分成若干步：每帧走过的时间正好等于画面间隔，不会忽多忽少
-      for (let n = Math.max(1, Math.ceil(dt / GT.FEEL.step - 0.05)), i = 0; i < n; i++) { const held = sim.hitstop > 0; sim.step(dt / n, inp); if (!held) inp.dash = false; }
+      for (let n = Math.max(1, Math.ceil(dt / GT.FEEL.step - 0.05)), i = 0; i < n; i++) { if (touch && !demo) steer(); const held = sim.hitstop > 0; sim.step(dt / n, inp); if (!held) inp.dash = false; }
       for (const e of sim.drain()) react(e);
       audio.heat = sim.multiplier - 1;
       if (endT > 0 && (endT -= dt) <= 0) { finish(); return; }
@@ -359,7 +374,19 @@
       label(banner.big, cw / 2, y, big, '#fbeed3', 'center', FONT); label(banner.small, cw / 2, y + big * 0.7, Math.min(fs(20, 15), (cw - 44 - safe.l - safe.r) / banner.small.length), '#fff6dc', 'center'); c.globalAlpha = 1;
     }
     // 光标：圆环 = 气息
-    if (mode === 'play') {
+    if (mode === 'play' && touch) { // 摇杆底座 + 鱼身边的方向圈（外圈 = 气息）
+      const [jx, jy, f] = stickVec(), k = p.breath / 100;
+      if (joy.id !== null) {
+        c.globalAlpha = 0.5; c.lineWidth = 3; c.strokeStyle = '#fbeed3'; c.beginPath(); c.arc(joy.ox, joy.oy, joy.R, 0, TAU); c.stroke();
+        const kx = joy.ox + jx * Math.min(joy.R, Math.hypot(joy.x - joy.ox, joy.y - joy.oy)), ky = joy.oy + jy * Math.min(joy.R, Math.hypot(joy.x - joy.ox, joy.y - joy.oy));
+        c.globalAlpha = 0.7; c.fillStyle = '#fbeed3'; c.beginPath(); c.arc(kx, ky, 22, 0, TAU); c.fill(); c.globalAlpha = 1;
+      }
+      if (p.alive) {
+        const [qx, qy] = scr(p.x, p.y), d = (p.L * 0.5 * cw) / cam.w + 26, X = qx + joy.lx * d, Y = qy + joy.ly * d;
+        c.globalAlpha = f > 0 ? 1 : 0.45; c.lineWidth = 3; c.strokeStyle = 'rgba(32,33,58,.45)'; c.beginPath(); c.arc(X, Y, 15, 0, TAU); c.stroke();
+        c.strokeStyle = c.fillStyle = p.rush > 0 ? '#8ff0ff' : p.winded ? '#ff6f52' : '#fff6dc'; c.beginPath(); c.arc(X, Y, 15, -Math.PI / 2, -Math.PI / 2 + TAU * (p.rush > 0 ? 1 : k)); c.stroke(); c.beginPath(); c.arc(X, Y, 2.6, 0, TAU); c.fill(); c.globalAlpha = 1;
+      }
+    } else if (mode === 'play') {
       const X = m.x * cw, Y = m.y * ch, k = p.breath / 100, [qx, qy] = scr(p.x, p.y), over = p.alive && Math.hypot(qx - X, qy - Y) < (p.L * 0.45 * cw) / cam.w; c.globalAlpha = over && k > 0.98 ? 0.3 : 1;
       c.lineWidth = 3; c.strokeStyle = 'rgba(32,33,58,.45)'; c.beginPath(); c.arc(X, Y, 15, 0, TAU); c.stroke();
       c.strokeStyle = c.fillStyle = p.rush > 0 ? '#8ff0ff' : p.winded ? '#ff6f52' : '#fff6dc'; c.beginPath(); c.arc(X, Y, 15, -Math.PI / 2, -Math.PI / 2 + TAU * (p.rush > 0 ? 1 : k)); c.stroke(); c.beginPath(); c.arc(X, Y, 2.6, 0, TAU); c.fill(); c.globalAlpha = 1;
@@ -380,6 +407,6 @@
     if (raw < 0.1) avg = lerp(avg, raw, 0.08);
     governor(raw); update(Math.abs(raw - avg) < avg * 0.35 ? avg : Math.min(raw, 0.05)); draw(); // 抹平计时抖动
   }
-  GT.app = { get sim() { return sim; }, get mode() { return mode; }, get quality() { return quality; }, startLevel, update, draw, m, inp, save, setTouch, resize, set hit(v) { showHit = v; } };
+  GT.app = { get sim() { return sim; }, get mode() { return mode; }, get quality() { return quality; }, startLevel, update, draw, m, inp, joy, save, setTouch, resize, set hit(v) { showHit = v; } };
   resize(); setTouch(matchMedia('(pointer: coarse)').matches); title(); requestAnimationFrame(frame); setTimeout(() => preload(0), 600);
 })();
