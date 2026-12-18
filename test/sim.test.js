@@ -27,7 +27,7 @@ test('嘴前方的小鱼会被自动吸附', () => {
 });
 
 test('惯性：冲过鼠标一点，再稳定停住', () => {
-  for (let tier = 1; tier <= 4; tier++) {
+  for (let tier = 1; tier <= GT.PLAYER.L.length; tier++) {
     const s = empty(6), p = s.player; p.tier = tier; p.x = 800;
     let max = 0, t90 = 0;
     for (let i = 0; i < 720; i++) { s.step(dt, { x: 1200, y: 600 }); max = Math.max(max, p.x); if (!t90 && p.x > 1160) t90 = i * dt; }
@@ -62,6 +62,14 @@ test('护壳挡一次', () => {
 test('看体型就能判断：可吃的都比自己短，不可吃的都更长', () => {
   for (const k in GT.SPECIES) GT.PLAYER.L.forEach((L, i) => {
     const sp = GT.SPECIES[k]; assert.equal(sp.L < L, i + 1 >= sp.rank, `${k} tier ${i + 1}`);
+  });
+});
+
+test('每关最后一个阶段能吃下本关所有的鱼', () => {
+  GT.LEVELS.forEach((lv, l) => {
+    const top = Math.max(...Object.keys(lv.pop).map((k) => GT.SPECIES[k].rank));
+    assert.ok(lv.goals.length >= top, `level ${l + 1}: ${lv.goals.length} 阶段 < rank ${top}`);
+    assert.ok(lv.goals.length <= GT.PLAYER.L.length);
   });
 });
 

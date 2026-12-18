@@ -165,7 +165,7 @@
         audio.play('eat', e); if (e.multUp) { audio.play('mult', e); texts.push({ x: p.x, y: p.y - p.H, s: `连吞 ×${e.mult}`, size: 34, t: 0, hot: true, slow: true }); }
         break;
       }
-      case 'tier': say(`第 ${e.tier} 阶段`, '菜单变长了', 1.6); ring(p.x, p.y, 240, '#fbeed3', 0.6); ring(p.x, p.y, 340, '#e88f8a', 0.8); scraps(p.x, p.y, 26, ['#a82c62', '#e88f8a', '#fbeed3'], 420); squash = 1.5; flash = 0.35; jolt(7); audio.play('tier'); break;
+      case 'tier': say(`第 ${e.tier} 阶段`, e.tier === sim.maxTier ? '整片海都能吃了' : '菜单变长了', 1.6); ring(p.x, p.y, 240, '#fbeed3', 0.6); ring(p.x, p.y, 340, '#e88f8a', 0.8); scraps(p.x, p.y, 26, ['#a82c62', '#e88f8a', '#fbeed3'], 420); squash = 1.5; flash = 0.35; jolt(7); audio.play('tier'); break;
       case 'dash': bubble(e.x, e.y, 9, 14); squash = -0.9; audio.play('dash'); break;
       case 'inhale': audio.play('inhale'); break;
       case 'alert': audio.play('alert'); texts.push({ follow: e.id, x: e.x, y: e.y, s: '！', size: 40, t: 0, warn: true }); break;
@@ -362,7 +362,11 @@
     // 屏幕外来袭提示
     for (const f of sim.fish) if ((f.state === 'alert' || f.state === 'chase') && p.tier < f.sp.rank) {
       const [fx, fy] = scr(f.x, f.y); if (fx > 0 && fx < cw && fy > 0 && fy < ch) continue;
-      const ex = clamp(fx, 34 + safe.l, cw - 34 - safe.r), ey = clamp(fy, ch * 0.2, ch * 0.72), a = Math.atan2(fy - ey, fx - ex), cs = Math.cos(a), sn = Math.sin(a), q = (x, y) => c.lineTo(ex + x * cs - y * sn, ey + x * sn + y * cs); c.fillStyle = '#ff6f52'; c.beginPath(); q(18, 0); q(-10, -14); q(-10, 14); c.fill();
+      const ex = clamp(fx, 34 + safe.l, cw - 34 - safe.r), ey = clamp(fy, ch * 0.2, ch * 0.72), a = Math.atan2(fy - ey, fx - ex), cs = Math.cos(a), sn = Math.sin(a), q = (x, y) => c.lineTo(ex + x * cs - y * sn, ey + x * sn + y * cs);
+      // 闪烁：前摇时 4 次/秒，扑过来时 7 次/秒；闪的时候放大、发白光
+      const on = Math.sin(clock * TAU * (f.state === 'chase' ? 7 : 4)) > 0, z = (on ? 1.75 : 1.35) * Math.max(1, u), tri = (k) => { c.beginPath(); q(18 * z * k, 0); q(-10 * z * k, -14 * z * k); q(-10 * z * k, 14 * z * k); c.closePath(); };
+      if (on) { c.globalAlpha = 0.45; c.fillStyle = '#fff3c4'; tri(1.45); c.fill(); }
+      c.globalAlpha = on ? 1 : 0.55; c.fillStyle = on ? '#ff3b2f' : '#b8432f'; tri(1); c.fill(); c.lineWidth = 3; c.strokeStyle = '#fff6dc'; c.stroke(); c.globalAlpha = 1;
     }
     if (tideMsg > 0) {
       const d = sim.tideDir, Y = T + ch * 0.16, al = Math.min(1, tideMsg); c.fillStyle = '#fbeed3';
